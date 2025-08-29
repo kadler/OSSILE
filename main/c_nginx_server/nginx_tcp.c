@@ -56,6 +56,8 @@ Register it like so:
 
 #include "ini.h"
 
+#include "../util/readpid.c"
+
 #ifndef __OS400_TGTVRM__
 #error What sort of ILE are you running?
 #endif
@@ -163,27 +165,6 @@ int handler(void* user, const char* section, const char* name, const char* value
 
     return 1;
 }
-
-pid_t read_pid(const char* pidfile_path)
-{
-    FILE* fp = fopen(pidfile_path, "r");
-    if(!fp)
-    {
-        return (pid_t) -1;
-    }
-
-    unsigned long pid = 0;
-
-    fscanf(fp, "%lu", &pid);
-    fclose(fp);
-
-    if (pid == 0) {
-        return (pid_t) -1;
-    }
-
-    return (pid_t) pid;
-}
-
 
 int handle_instance(const char* action, const char* instance, int multiple, int autostart_only);
 
@@ -325,7 +306,7 @@ int handle_instance(const char* action, const char* instance, int multiple, int 
 
     char pid_file[100];
     sprintf(pid_file, "/QOpenSys/var/tmp/nginx-%s.pid", instance);
-    pid_t pid = read_pid(pid_file);
+    pid_t pid = readpid(pid_file, 0);
 
     if (memcmp(action, START, 10) == 0)
     {
