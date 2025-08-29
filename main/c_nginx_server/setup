@@ -1,0 +1,17 @@
+#!/QOpenSys/usr/bin/ksh
+
+# exit immediately if command returns non-zero rc
+set -e
+
+TARGET=${TARGET:-OSSILE}
+
+system -kpieb "CRTCMOD MODULE(${TARGET}/NGINXTCP) SRCSTMF('${PWD}/nginx_tcp.c') DEFINE('__cplusplus__strings__') SYSIFCOPT(*IFS64IO) TERASPACE(*YES *TSIFC) INCDIR('${PWD}/../c_inih/inih')"
+
+system -kpieb "DLTPGM PGM(${TARGET}/NGINXTCP)" || :
+
+system -kpieb "CRTPGM PGM(${TARGET}/NGINXTCP) MODULE(${TARGET}/NGINXTCP) BNDSRVPGM(${TARGET}/INIH) USRPRF(*OWNER) TEXT('STRTCPSVR *NGINX processing program')"
+
+echo "run ADDTCPSVR SVRSPCVAL(*NGINX) PGM(${TARGET}/NGINXTCP) SVRNAME(NGINX) SVRTYPE(NGINX) TEXT('NGINX http server')"
+echo
+echo "Ensure that ${TARGET}/NGINXTCP is owned by profile with sufficient authority to submit jobs under the users defined in the ini."
+echo "eg. CHGOBJOWN OBJ(${TARGET}/NGINXTCP) OBJTYPE(*PGM) NEWOWN(QSYS) CUROWNAUT(*SAME)"
