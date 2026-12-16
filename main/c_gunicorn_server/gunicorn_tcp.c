@@ -48,6 +48,9 @@ bin_dir = /QOpenSys/QIBM/ProdData/OPS/Python3.4/bin
 ; NOTE: When venv set, bin_dir is ignored
 venv = /home/user/project/.venv
 
+; Path to environment file which is sourced before the venv is activated
+env = /home/user/project/.env
+
 ; Number of worker jobs to run. values: 1+ (default 1)
 ; Equivalent to --workers option
 ; http://docs.gunicorn.org/en/latest/settings.html#workers
@@ -149,6 +152,7 @@ typedef struct {
     char* bin_dir;
     char* bind;
     char* venv;
+    char* env;
     char* error_log;
     int capture_output;
     int workers;
@@ -164,6 +168,7 @@ void free_opts(gunicorn_opts_t* opts)
     free(opts->bin_dir);
     free(opts->bind);
     free(opts->venv);
+    free(opts->env);
     free(opts->error_log);
 }
 
@@ -236,6 +241,10 @@ int handler(void* user, const char* section, const char* name, const char* value
         else if(strcmp(name, "venv") == 0)
         {
             opts->venv = strdup(value);
+        }
+        else if(strcmp(name, "env") == 0)
+        {
+            opts->env = strdup(value);
         }
         else if(strcmp(name, "error_log") == 0)
         {
@@ -452,8 +461,18 @@ int handle_instance(const char* action, const char* instance, int multiple, int 
         
         if(opts.user) APPEND_COMMAND_STRING(" USER(%s)", opts.user);
 
-        // set the FLASK_ENV to production
-        APPEND_COMMAND_STRING(" CMD(" QSH_CMD_STR "export FLASK_ENV=production;");
+        APPEND_COMMAND_STRING(" CMD(" QSH_CMD_STR);
+
+        if(opts.env)
+        {
+            // source the env first
+            APPEND_COMMAND_STRING(" source %s;", opts.env);
+        }
+        else
+        {
+            // set the FLASK_ENV to production
+            APPEND_COMMAND_STRING(" export FLASK_ENV=production;");
+        }
 
         if(opts.venv) 
         {
